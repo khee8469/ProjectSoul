@@ -20,9 +20,6 @@ public:
 	UFUNCTION()
 	void ShowLoadingUI();
 
-	UFUNCTION()
-	void QuestUIInit();
-
 	void ShowGameOverUI();
 
 	void LevelLoading(FName LevelName);

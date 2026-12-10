@@ -19,10 +19,7 @@ class PROJECTSOUL_API UPSPlayerHUDWidget : public UUserWidget
 
 public:
 	UFUNCTION()
-	void QuestUpdateDelegate(AActor* UnUsed);
-
-	UFUNCTION()
-	void QuestUpdate();
+	void RefreshQuestUI();
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -75,11 +72,6 @@ private:
 	APSCharacter* GetCharacter();
 
 	void CreateQuestText(FName QuestName);
-
-	void DeleteQuestText();
-
-public:
-	TMap<FName, UPSQuestTextWidget*> QuestMap;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Widget Class")
@@ -137,6 +129,9 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PotionCountText;
 
+
+	UPROPERTY()
+	TMap<FName, TObjectPtr<UPSQuestTextWidget>> QuestMap;
 
 	// 해제용 참조
 	TWeakObjectPtr<APSCharacter> BoundCharacter;

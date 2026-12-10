@@ -11,6 +11,9 @@ class PROJECTSOUL_API UPSQuestTextWidget : public UUserWidget
 {
 	GENERATED_BODY()
 
+public:
+	void SetQuestText(const FText& InText);
+
 private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> QuestText;

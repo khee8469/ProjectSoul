@@ -35,6 +35,7 @@ void UPSPlayerHUDWidget::NativeConstruct()
 	HiddenBossStatusWidget();
 
 	BindGameEvents();
+	RefreshQuestUI();
 }
 
 void UPSPlayerHUDWidget::NativeDestruct()
@@ -69,7 +70,11 @@ void UPSPlayerHUDWidget::BindGameEvents()
 		EnemyEvents->OnEnemyHit.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
 		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnEnemyDied);
 		EnemyEvents->OnBossEngaged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
-		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
+	}
+
+	if (UPSQuestManagerSubsystem* QuestManager = GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>())
+	{
+		QuestManager->OnQuestUpdated.AddUniqueDynamic(this, &UPSPlayerHUDWidget::RefreshQuestUI);
 	}
 
 }
@@ -88,6 +93,14 @@ void UPSPlayerHUDWidget::UnbindGameEvents()
 
 	CurrentBoss.Reset();
 
+	if (UGameInstance* GameInstance = GetGameInstance())
+	{
+		if (UPSQuestManagerSubsystem* QuestManager = GameInstance->GetSubsystem<UPSQuestManagerSubsystem>())
+		{
+			QuestManager->OnQuestUpdated.RemoveDynamic(this, &UPSPlayerHUDWidget::RefreshQuestUI);
+		}
+	}
+
 	if (UWorld* World = GetWorld())
 	{
 		if (UPSEnemyEventSubsystem* EnemyEvents = World->GetSubsystem<UPSEnemyEventSubsystem>())
@@ -95,7 +108,6 @@ void UPSPlayerHUDWidget::UnbindGameEvents()
 			EnemyEvents->OnEnemyHit.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
 			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyDied);
 			EnemyEvents->OnBossEngaged.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
-			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
 		}
 
 		// 타이머 정리
@@ -342,29 +354,55 @@ APSCharacter* UPSPlayerHUDWidget::GetCharacter()
 	return nullptr;
 }
 
-void UPSPlayerHUDWidget::QuestUpdateDelegate(AActor* UnUsed)
+void UPSPlayerHUDWidget::RefreshQuestUI()
 {
-	QuestUpdate();
-}
-
-void UPSPlayerHUDWidget::QuestUpdate()
-{
-	UPSQuestManagerSubsystem* QuestManagerSubsystem = GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>();
-
-	QuestManagerSubsystem->UpdateQuest(&QuestMap);
-
-	for (UPSQuestBase* Quest : QuestManagerSubsystem->ActiveQuests)
+	UPSQuestManagerSubsystem* QuestManager = GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>();
+	if (!QuestManager)
 	{
-		FName QuestName = Quest->GetQuestName();
-		if (QuestMap.Find(QuestName) == nullptr)
+		return;
+	}
+
+	const TArray<UPSQuestBase*>& ActiveQuests = QuestManager->ActiveQuests;
+
+	TSet<FName> ActiveQuestNames;
+	for (UPSQuestBase* Quest : ActiveQuests)
+	{
+		if (IsValid(Quest))
+		{
+			ActiveQuestNames.Add(Quest->GetQuestName());
+		}
+	}
+
+	// 끝난 퀘스트 텍스트 제거
+	for (auto It = QuestMap.CreateIterator(); It; ++It)
+	{
+		if (!ActiveQuestNames.Contains(It.Key()))
+		{
+			if (IsValid(It.Value()))
+			{
+				It.Value()->RemoveFromParent();
+			}
+			It.RemoveCurrent();
+		}
+	}
+
+	// 진행 중인 퀘스트 텍스트 갱신
+	for (UPSQuestBase* Quest : ActiveQuests)
+	{
+		if (!IsValid(Quest))
+		{
+			continue;
+		}
+
+		const FName QuestName = Quest->GetQuestName();
+		if (!QuestMap.Contains(QuestName))
 		{
 			CreateQuestText(QuestName);
 		}
 
-		UTextBlock* TextBlock = Cast<UTextBlock>(QuestMap[QuestName]->GetWidgetFromName(TEXT("QuestText")));
-		if (IsValid(TextBlock))
+		if (UPSQuestTextWidget* QuestTextWidget = QuestMap.FindRef(QuestName))
 		{
-			TextBlock->SetText(FText::FromString(Quest->QuestTextUpdate()));
+			QuestTextWidget->SetQuestText(FText::FromString(Quest->QuestTextUpdate()));
 		}
 	}
 }
@@ -379,13 +417,8 @@ void UPSPlayerHUDWidget::CreateQuestText(FName QuestName)
 			if (QuestsBox)
 			{
 				QuestsBox->AddChild(QuestTextWidget);
-				QuestMap.Add(QuestName,QuestTextWidget);
+				QuestMap.Add(QuestName, QuestTextWidget);
 			}
 		}
 	}
-}
-
-void UPSPlayerHUDWidget::DeleteQuestText()
-{
-	
 }

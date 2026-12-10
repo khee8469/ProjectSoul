@@ -2,7 +2,7 @@
 #include "Quest/PSQuestBase.h"
 #include "Quest/PSMonsterKillQuest.h"
 #include "Quest/PSBossKillQuest.h"
-#include "UI/PSQuestTextWidget.h"
+#include "Gameplay/PSEnemyEventSubsystem.h"
 
 UPSQuestManagerSubsystem::UPSQuestManagerSubsystem()
 {
@@ -41,9 +41,24 @@ void UPSQuestManagerSubsystem::QuestInit()
             }
         }
     }
+
+    if (UWorld* World = GetGameInstance()->GetWorld())
+    {
+        if (UPSEnemyEventSubsystem* EnemyEvents = World->GetSubsystem<UPSEnemyEventSubsystem>())
+        {
+            EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSQuestManagerSubsystem::OnEnemyDied);
+        }
+    }
+
+    OnQuestUpdated.Broadcast();
 }
 
-void UPSQuestManagerSubsystem::UpdateQuest(TMap<FName, UPSQuestTextWidget*>* QuestWidget)
+void UPSQuestManagerSubsystem::OnEnemyDied(AActor* DeadEnemy)
+{
+    UpdateQuest();
+}
+
+void UPSQuestManagerSubsystem::UpdateQuest()
 {
     for (int i = 0; i < ActiveQuests.Num(); i++)
     {
@@ -61,15 +76,6 @@ void UPSQuestManagerSubsystem::UpdateQuest(TMap<FName, UPSQuestTextWidget*>* Que
                 QuestsToAdd.Add(NextQuest);
             }
 
-            if (QuestWidget->Contains(CheckQuest->GetQuestName()))
-            {
-                UPSQuestTextWidget* Widget = (*QuestWidget)[CheckQuest->GetQuestName()];
-                if (IsValid(Widget))
-                {
-                    QuestWidget->Remove(CheckQuest->GetQuestName());
-                    Widget->RemoveFromParent();
-                }
-            }
 
             QuestsToRemove.Add(CheckQuest);
         }     
@@ -90,4 +96,6 @@ void UPSQuestManagerSubsystem::UpdateQuest(TMap<FName, UPSQuestTextWidget*>* Que
 
     QuestsToRemove.Empty();
     QuestsToAdd.Empty();
+
+    OnQuestUpdated.Broadcast();
 }

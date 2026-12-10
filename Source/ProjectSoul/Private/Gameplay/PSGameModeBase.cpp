@@ -69,10 +69,6 @@ void APSGameModeBase::StartGame()
         
         if (UPSUIManagerSubsystem* UIManager = GameInstance->GetSubsystem<UPSUIManagerSubsystem>())
         {
-            if (CurrentMapName.Contains("Demonstration"))
-            {
-                UIManager->QuestUIInit();
-            }
             UIManager->ShowCurrentWidget();
         }
     }
