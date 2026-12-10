@@ -11,6 +11,7 @@ class UTextBlock;
 class UVerticalBox;
 class UPSQuestTextWidget;
 class APSCharacter;
+class APSTriggerActor;
 
 UCLASS()
 class PROJECTSOUL_API UPSPlayerHUDWidget : public UUserWidget
@@ -27,9 +28,19 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 
-	virtual void NativePreConstruct() override;
+	virtual void NativeConstruct() override;
+
+	virtual void NativeDestruct() override;
 
 private:
+	// 화면에 활성화 시 바인딩
+	void BindGameEvents();
+
+	void UnbindGameEvents();
+
+	UFUNCTION()
+	void OnEnemyHit(AActor* Enemy, float Damage);
+
 	UFUNCTION()
 	void OnUpdateHPBar(float CurrentValue, float MaxValue);
 
@@ -48,8 +59,7 @@ private:
 	UFUNCTION()
 	void ShowBossStatusWidget(AActor* BossMonster, bool bIsAreaIn);
 
-	UFUNCTION()
-	void OnUpdateBossHPBar(AActor* Boss, float Damage);
+	void UpdateBossHPBar(AActor* Boss);
 
 	UFUNCTION()
 	void OnUpdatePotionCount(int32 CurrentPotionCount);
@@ -125,7 +135,11 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PotionCountText;
 
-	
+
+	// 해제용 참조
+	TWeakObjectPtr<APSCharacter> BoundCharacter;
+	TWeakObjectPtr<APSTriggerActor> BoundTrigger;
+	TWeakObjectPtr<AActor> CurrentBoss;
 
 	FTimerHandle LockOnPositionHandle;
 	AActor* LockOnTarget;

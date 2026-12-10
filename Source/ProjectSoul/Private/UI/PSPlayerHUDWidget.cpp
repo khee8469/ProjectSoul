@@ -10,7 +10,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Character/PSCharacter.h"
 #include "Enemy/PSEnemy.h"
-#include "Enemy/PSBossEnemy.h"
+#include "Gameplay/PSEnemyEventSubsystem.h"
 #include "Gameplay/PSGameStateBase.h"
 #include "Quest/PSQuestManagerSubsystem.h"
 #include "Quest/PSQuestBase.h"
@@ -26,48 +26,99 @@ void UPSPlayerHUDWidget::NativeOnInitialized()
 	HiddenBossStatusWidget();
 }
 
-void UPSPlayerHUDWidget::NativePreConstruct()
+void UPSPlayerHUDWidget::NativeConstruct()
 {
-	Super::NativePreConstruct();
+	Super::NativeConstruct();
 
 	LockOnTarget = nullptr;
 	bLockOn = false;
 	LockOnImage->SetVisibility(ESlateVisibility::Hidden);
+	HiddenBossStatusWidget();
 
+	BindGameEvents();
+}
+
+void UPSPlayerHUDWidget::NativeDestruct()
+{
+	UnbindGameEvents();
+
+	Super::NativeDestruct();
+}
+
+void UPSPlayerHUDWidget::BindGameEvents()
+{
 	if (APSCharacter* PSCharacter = GetCharacter())
 	{
-		PSCharacter->OnHPChanged.AddDynamic(this, &UPSPlayerHUDWidget::OnUpdateHPBar);
-		PSCharacter->OnMPChanged.AddDynamic(this, &UPSPlayerHUDWidget::OnUpdateMPBar);
-		PSCharacter->OnStaminaChanged.AddDynamic(this, &UPSPlayerHUDWidget::OnUpdateStaminaBar);
+		BoundCharacter = PSCharacter;
 
-		PSCharacter->OnEnemyTarget.AddDynamic(this, &UPSPlayerHUDWidget::ShowLockOnWidget);
+		PSCharacter->OnHPChanged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnUpdateHPBar);
+		PSCharacter->OnMPChanged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnUpdateMPBar);
+		PSCharacter->OnStaminaChanged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnUpdateStaminaBar);
+		PSCharacter->OnEnemyTarget.AddUniqueDynamic(this, &UPSPlayerHUDWidget::ShowLockOnWidget);
+		PSCharacter->OnPotionCountChanged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnUpdatePotionCount);
 
 		PotionCountText->SetText(FText::FromString(FString::Printf(TEXT("x%d"), PSCharacter->GetHealingPotionCount())));
 		PotionImage->SetOpacity(1.0f);
-		PSCharacter->OnPotionCountChanged.AddDynamic(this, &UPSPlayerHUDWidget::OnUpdatePotionCount);
-		
+
 		CurrentHP = PSCharacter->GetHealthPercent();
 		DisplayHP = PSCharacter->GetHealthPercent();
 	}
 
-	TArray<AActor*> FoundEnemies;
-	UGameplayStatics::GetAllActorsOfClass(GetWorld(), APSEnemy::StaticClass(), FoundEnemies);
-	for (AActor* Mosnter : FoundEnemies)
+	// 각 몬스터에 구독하지 않고 Subsystem하나로 해결
+	if (UPSEnemyEventSubsystem* EnemyEvents = GetWorld()->GetSubsystem<UPSEnemyEventSubsystem>())
 	{
-		APSEnemy* Enemy = Cast<APSEnemy>(Mosnter);
-		if (Enemy)
-		{
-			Enemy->OnHit.AddDynamic(this, &UPSPlayerHUDWidget::ShowHitWidget);
-			Enemy->OnEnemyDie.AddDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
-		}
+		EnemyEvents->OnEnemyHit.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
+		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
 	}
 
-	if (AActor* Actor = UGameplayStatics::GetActorOfClass(GetWorld(), APSTriggerActor::StaticClass()))
+	if (APSTriggerActor* TriggerActor = Cast<APSTriggerActor>(UGameplayStatics::GetActorOfClass(GetWorld(), APSTriggerActor::StaticClass())))
 	{
-		if (APSTriggerActor* TriggerActor = Cast<APSTriggerActor>(Actor))
+		BoundTrigger = TriggerActor;
+		TriggerActor->OnTrigger.AddUniqueDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
+	}
+}
+
+void UPSPlayerHUDWidget::UnbindGameEvents()
+{
+	if (APSCharacter* PSCharacter = BoundCharacter.Get())
+	{
+		PSCharacter->OnHPChanged.RemoveDynamic(this, &UPSPlayerHUDWidget::OnUpdateHPBar);
+		PSCharacter->OnMPChanged.RemoveDynamic(this, &UPSPlayerHUDWidget::OnUpdateMPBar);
+		PSCharacter->OnStaminaChanged.RemoveDynamic(this, &UPSPlayerHUDWidget::OnUpdateStaminaBar);
+		PSCharacter->OnEnemyTarget.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowLockOnWidget);
+		PSCharacter->OnPotionCountChanged.RemoveDynamic(this, &UPSPlayerHUDWidget::OnUpdatePotionCount);
+	}
+	BoundCharacter.Reset();
+
+	if (APSTriggerActor* TriggerActor = BoundTrigger.Get())
+	{
+		TriggerActor->OnTrigger.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
+	}
+	BoundTrigger.Reset();
+	CurrentBoss.Reset();
+
+	if (UWorld* World = GetWorld())
+	{
+		if (UPSEnemyEventSubsystem* EnemyEvents = World->GetSubsystem<UPSEnemyEventSubsystem>())
 		{
-			TriggerActor->OnTrigger.AddDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
+			EnemyEvents->OnEnemyHit.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
+			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
 		}
+
+		// 타이머 정리
+		World->GetTimerManager().ClearTimer(HPUpdateTimer);
+		World->GetTimerManager().ClearTimer(MPUpdateTimer);
+		World->GetTimerManager().ClearTimer(LockOnPositionHandle);
+	}
+}
+
+void UPSPlayerHUDWidget::OnEnemyHit(AActor* Enemy, float Damage)
+{
+	ShowHitWidget(Enemy, Damage);
+
+	if (Enemy && Enemy == CurrentBoss.Get())
+	{
+		UpdateBossHPBar(Enemy);
 	}
 }
 
@@ -217,28 +268,17 @@ void UPSPlayerHUDWidget::ShowBossStatusWidget(AActor* BossMonster, bool bIsAreaI
 	if (bIsAreaIn)
 	{
 		BossStatsVerticalBox->SetVisibility(ESlateVisibility::Visible);
+		CurrentBoss = BossMonster;
 		if (BossMonster)
 		{
 			BossName->SetText(FText::FromString(FString::Printf(TEXT("%s"), *BossMonster->GetName())));
 			BossHPBar->SetPercent(1.0f);
 		}
-
-		if (APSBossEnemy* Boss = Cast<APSBossEnemy>(BossMonster))
-		{
-			if (!Boss->OnHit.IsAlreadyBound(this, &UPSPlayerHUDWidget::OnUpdateBossHPBar))
-			{
-				Boss->OnHit.AddDynamic(this, &UPSPlayerHUDWidget::OnUpdateBossHPBar);
-			}
-
-			if (!Boss->OnHit.IsAlreadyBound(this, &UPSPlayerHUDWidget::ShowHitWidget))
-			{
-				Boss->OnHit.AddDynamic(this, &UPSPlayerHUDWidget::ShowHitWidget);
-			}
-		}
 	}
 	else
 	{
 		BossStatsVerticalBox->SetVisibility(ESlateVisibility::Hidden);
+		CurrentBoss.Reset();
 	}
 }
 
@@ -247,10 +287,10 @@ void UPSPlayerHUDWidget::HiddenBossStatusWidget()
 	BossStatsVerticalBox->SetVisibility(ESlateVisibility::Hidden);
 }
 
-void UPSPlayerHUDWidget::OnUpdateBossHPBar(AActor* Monster, float Damage)
+void UPSPlayerHUDWidget::UpdateBossHPBar(AActor* Monster)
 {
 	APSEnemy* BossMonster = Cast<APSEnemy>(Monster);
-	if (BossHPBar)
+	if (BossHPBar && BossMonster)
 	{
 		BossHPBar->SetPercent(BossMonster->GetEnemyStats().GetHealthPercent());
 	}
