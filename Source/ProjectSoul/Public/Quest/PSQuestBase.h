@@ -4,7 +4,11 @@
 #include "UObject/NoExportTypes.h"
 #include "PSQuestBase.generated.h"
 
-UCLASS()
+class UPSQuestBase;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestStateChanged, UPSQuestBase*, Quest);
+
+UCLASS(Blueprintable, Abstract)
 class PROJECTSOUL_API UPSQuestBase : public UObject
 {
 	GENERATED_BODY()
@@ -12,23 +16,30 @@ class PROJECTSOUL_API UPSQuestBase : public UObject
 public:
 	UPSQuestBase();
 
+	virtual void StartTracking(UWorld* World);
+
+	virtual void StopTracking();
+
 	virtual bool ClearCondition();
 
 	virtual FString QuestTextUpdate();
 
-	virtual bool SetNextQuest();
+	const TArray<TSubclassOf<UPSQuestBase>>& GetNextQuests() const;
 
-	FName GetQuestName();
+	bool IsTracking() const;
 
-	UPSQuestBase* GetNextQuest();
+public:
+	UPROPERTY()
+	FOnQuestStateChanged OnStateChanged;
 
 protected:
-	FName QuestName;
+	void NotifyStateChanged();
 
-	UPROPERTY(Transient)
-	TObjectPtr<UPSQuestBase> NextQuest;
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Quest")
+	TArray<TSubclassOf<UPSQuestBase>> NextQuests;
 
-	bool bIsActive;
+	bool bIsTracking;
 
 	bool bIsClear;
 };

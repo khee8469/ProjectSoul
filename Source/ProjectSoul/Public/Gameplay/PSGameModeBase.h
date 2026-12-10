@@ -4,6 +4,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "PSGameModeBase.generated.h"
 
+class UPSQuestBase;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnGameOver, bool, IsClear);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAllEnemiesDead);
 
@@ -65,4 +67,8 @@ protected:
 
     UPROPERTY(EditAnywhere, Category = "Game")
     float RestartDelay = 3.0f;
+
+    // NPC가 생기기 전까지 시작 퀘스트 지급 역할
+    UPROPERTY(EditDefaultsOnly, Category = "Quest")
+    TArray<TSubclassOf<UPSQuestBase>> StartQuests;
 };

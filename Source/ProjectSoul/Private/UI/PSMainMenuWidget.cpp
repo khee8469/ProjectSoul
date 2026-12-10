@@ -1,5 +1,6 @@
 #include "UI/PSMainMenuWidget.h"
 #include "UI/PSUIManagerSubsystem.h"
+#include "Quest/PSQuestManagerSubsystem.h"
 #include "Components/TextBlock.h"
 #include "Components/Button.h"
 #include "Kismet/GameplayStatics.h"
@@ -27,6 +28,7 @@ void UPSMainMenuWidget::NativePreConstruct()
 
 void UPSMainMenuWidget::StartButtonClick()
 {
+	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
 	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("Demonstration");
 }
 

@@ -4,17 +4,24 @@
 #include "Quest/PSQuestBase.h"
 #include "PSBossKillQuest.generated.h"
 
+class UPSEnemyEventSubsystem;
+
 UCLASS()
 class PROJECTSOUL_API UPSBossKillQuest : public UPSQuestBase
 {
 	GENERATED_BODY()
 	
 public:
-	UPSBossKillQuest();
+	virtual void StartTracking(UWorld* World) override;
 
-	virtual bool ClearCondition() override;
+	virtual void StopTracking() override;
 
 	virtual FString QuestTextUpdate() override;
 
-	virtual bool SetNextQuest() override;
+private:
+	UFUNCTION()
+	void HandleEnemyDied(AActor* DeadEnemy);
+
+private:
+	TWeakObjectPtr<UPSEnemyEventSubsystem> BoundEnemyEvents;
 };

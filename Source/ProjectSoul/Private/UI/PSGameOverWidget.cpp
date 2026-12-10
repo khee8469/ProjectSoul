@@ -1,5 +1,6 @@
 #include "UI/PSGameOverWidget.h"
 #include "UI/PSUIManagerSubsystem.h"
+#include "Quest/PSQuestManagerSubsystem.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Kismet/GameplayStatics.h"
@@ -85,11 +86,13 @@ void UPSGameOverWidget::WidgetFadeIn()
 
 void UPSGameOverWidget::MainMenuButtonClick()
 {
+	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
 	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("MenuLevel");
 }
 
 void UPSGameOverWidget::RestartButtonClick()
 {
+	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
 	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("Demonstration");
 }
 

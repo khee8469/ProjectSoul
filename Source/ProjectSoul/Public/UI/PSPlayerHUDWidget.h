@@ -10,6 +10,7 @@ class UImage;
 class UTextBlock;
 class UVerticalBox;
 class UPSQuestTextWidget;
+class UPSQuestBase;
 class APSCharacter;
 
 UCLASS()
@@ -71,7 +72,7 @@ private:
 
 	APSCharacter* GetCharacter();
 
-	void CreateQuestText(FName QuestName);
+	void CreateQuestText(UPSQuestBase* Quest);
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Widget Class")
@@ -131,7 +132,7 @@ private:
 
 
 	UPROPERTY()
-	TMap<FName, TObjectPtr<UPSQuestTextWidget>> QuestMap;
+	TMap<TObjectPtr<UPSQuestBase>, TObjectPtr<UPSQuestTextWidget>> QuestMap;
 
 	// 해제용 참조
 	TWeakObjectPtr<APSCharacter> BoundCharacter;

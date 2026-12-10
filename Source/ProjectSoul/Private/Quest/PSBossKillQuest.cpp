@@ -1,37 +1,39 @@
 #include "Quest/PSBossKillQuest.h"
-#include "Gameplay/PSGameStateBase.h"
+#include "Enemy/PSBossEnemy.h"
+#include "Gameplay/PSEnemyEventSubsystem.h"
 
-UPSBossKillQuest::UPSBossKillQuest()
+void UPSBossKillQuest::StartTracking(UWorld* World)
 {
-	QuestName = "BossKill";
-	NextQuest = nullptr;
-	bIsActive = true;
-	bIsClear = false;
+	Super::StartTracking(World);
+
+	if (UPSEnemyEventSubsystem* EnemyEvents = World ? World->GetSubsystem<UPSEnemyEventSubsystem>() : nullptr)
+	{
+		BoundEnemyEvents = EnemyEvents;
+		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSBossKillQuest::HandleEnemyDied);
+	}
 }
 
-bool UPSBossKillQuest::ClearCondition()
+void UPSBossKillQuest::StopTracking()
 {
-	APSGameStateBase* GameStateBase = Cast<APSGameStateBase>(GetWorld()->GetGameState());
-	if (GameStateBase)
+	if (UPSEnemyEventSubsystem* EnemyEvents = BoundEnemyEvents.Get())
 	{
-		if (GameStateBase->RemainingEnemies <= 0)
-		{
-			bIsClear = true;
-
-			return true;
-		}
+		EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSBossKillQuest::HandleEnemyDied);
 	}
-	return false;
+	BoundEnemyEvents.Reset();
+
+	Super::StopTracking();
+}
+
+void UPSBossKillQuest::HandleEnemyDied(AActor* DeadEnemy)
+{
+	if (Cast<APSBossEnemy>(DeadEnemy))
+	{
+		bIsClear = true;
+		NotifyStateChanged();
+	}
 }
 
 FString UPSBossKillQuest::QuestTextUpdate()
 {
-	APSGameStateBase* GameStateBase = Cast<APSGameStateBase>(GetWorld()->GetGameState());
-	FString QuestText = FString::Printf(TEXT("Boss Kill"));
-	return QuestText;
-}
-
-bool UPSBossKillQuest::SetNextQuest()
-{
-	return false;
+	return TEXT("Boss Kill");
 }

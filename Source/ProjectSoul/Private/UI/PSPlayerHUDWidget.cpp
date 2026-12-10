@@ -362,21 +362,12 @@ void UPSPlayerHUDWidget::RefreshQuestUI()
 		return;
 	}
 
-	const TArray<UPSQuestBase*>& ActiveQuests = QuestManager->ActiveQuests;
-
-	TSet<FName> ActiveQuestNames;
-	for (UPSQuestBase* Quest : ActiveQuests)
-	{
-		if (IsValid(Quest))
-		{
-			ActiveQuestNames.Add(Quest->GetQuestName());
-		}
-	}
+	const TArray<UPSQuestBase*>& ActiveQuests = QuestManager->GetActiveQuests();
 
 	// 끝난 퀘스트 텍스트 제거
 	for (auto It = QuestMap.CreateIterator(); It; ++It)
 	{
-		if (!ActiveQuestNames.Contains(It.Key()))
+		if (!ActiveQuests.Contains(It.Key()))
 		{
 			if (IsValid(It.Value()))
 			{
@@ -394,20 +385,19 @@ void UPSPlayerHUDWidget::RefreshQuestUI()
 			continue;
 		}
 
-		const FName QuestName = Quest->GetQuestName();
-		if (!QuestMap.Contains(QuestName))
+		if (!QuestMap.Contains(Quest))
 		{
-			CreateQuestText(QuestName);
+			CreateQuestText(Quest);
 		}
 
-		if (UPSQuestTextWidget* QuestTextWidget = QuestMap.FindRef(QuestName))
+		if (UPSQuestTextWidget* QuestTextWidget = QuestMap.FindRef(Quest))
 		{
 			QuestTextWidget->SetQuestText(FText::FromString(Quest->QuestTextUpdate()));
 		}
 	}
 }
 
-void UPSPlayerHUDWidget::CreateQuestText(FName QuestName)
+void UPSPlayerHUDWidget::CreateQuestText(UPSQuestBase* Quest)
 {
 	if (UPSQuestTextWidget* QuestTextWidget = CreateWidget<UPSQuestTextWidget>(this, QuestTextWidgetClass))
 	{
@@ -417,7 +407,7 @@ void UPSPlayerHUDWidget::CreateQuestText(FName QuestName)
 			if (QuestsBox)
 			{
 				QuestsBox->AddChild(QuestTextWidget);
-				QuestMap.Add(QuestName, QuestTextWidget);
+				QuestMap.Add(Quest, QuestTextWidget);
 			}
 		}
 	}

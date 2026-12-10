@@ -58,13 +58,10 @@ void APSGameModeBase::StartGame()
 
     if (UGameInstance* GameInstance = GetGameInstance())
     {
-        FString CurrentMapName = GetWorld()->GetMapName();
-        if (CurrentMapName.Contains("Demonstration"))
+        // 시작용 퀘스트
+        if (UPSQuestManagerSubsystem* QuestManager = GameInstance->GetSubsystem<UPSQuestManagerSubsystem>())
         {
-            if (UPSQuestManagerSubsystem* QuestManager = GameInstance->GetSubsystem<UPSQuestManagerSubsystem>())
-            {
-                QuestManager->QuestInit();
-            }
+            QuestManager->StartQuests(StartQuests);
         }
         
         if (UPSUIManagerSubsystem* UIManager = GameInstance->GetSubsystem<UPSUIManagerSubsystem>())
@@ -109,6 +106,10 @@ void APSGameModeBase::EndGame(bool bIsClear)
 
 void APSGameModeBase::RestartGame()
 {
+    if (UPSQuestManagerSubsystem* QuestManager = GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>())
+    {
+        QuestManager->ResetQuests();
+    }
     UGameplayStatics::OpenLevel(this, FName(*GetWorld()->GetName()), false);
 }
 

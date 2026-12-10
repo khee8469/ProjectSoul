@@ -2,16 +2,28 @@
 
 UPSQuestBase::UPSQuestBase()
 {
+	bIsTracking = false;
+	bIsClear = false;
 }
 
-FName UPSQuestBase::GetQuestName()
+void UPSQuestBase::StartTracking(UWorld* World)
 {
-	return QuestName;
+	bIsTracking = true;
+}
+
+void UPSQuestBase::StopTracking()
+{
+	bIsTracking = false;
+}
+
+void UPSQuestBase::NotifyStateChanged()
+{
+	OnStateChanged.Broadcast(this);
 }
 
 bool UPSQuestBase::ClearCondition()
 {
-	return false;
+	return bIsClear;
 }
 
 FString UPSQuestBase::QuestTextUpdate()
@@ -19,12 +31,12 @@ FString UPSQuestBase::QuestTextUpdate()
 	return "";
 }
 
-bool UPSQuestBase::SetNextQuest()
+const TArray<TSubclassOf<UPSQuestBase>>& UPSQuestBase::GetNextQuests() const
 {
-	return false;
+	return NextQuests;
 }
 
-UPSQuestBase* UPSQuestBase::GetNextQuest()
+bool UPSQuestBase::IsTracking() const
 {
-	return NextQuest;
+	return bIsTracking;
 }
