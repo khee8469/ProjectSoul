@@ -29,7 +29,7 @@ APSEnemy::APSEnemy()
 	if (HealthWidgetComponent)
 	{
 		HealthWidgetComponent->SetupAttachment(GetMesh());
-		HealthWidgetComponent->SetWidgetSpace(EWidgetSpace::Screen);
+		HealthWidgetComponent->SetWidgetSpace(EWidgetSpace::World);
 	}
 
 	UCharacterMovementComponent* EnemyMovement = GetCharacterMovement();
