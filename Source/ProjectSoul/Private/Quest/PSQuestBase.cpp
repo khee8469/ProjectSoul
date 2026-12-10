@@ -26,9 +26,9 @@ bool UPSQuestBase::ClearCondition()
 	return bIsClear;
 }
 
-FString UPSQuestBase::QuestTextUpdate()
+FText UPSQuestBase::GetQuestText() const
 {
-	return "";
+	return QuestText;
 }
 
 const TArray<TSubclassOf<UPSQuestBase>>& UPSQuestBase::GetNextQuests() const

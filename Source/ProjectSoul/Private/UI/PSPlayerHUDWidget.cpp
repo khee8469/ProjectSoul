@@ -392,7 +392,7 @@ void UPSPlayerHUDWidget::RefreshQuestUI()
 
 		if (UPSQuestTextWidget* QuestTextWidget = QuestMap.FindRef(Quest))
 		{
-			QuestTextWidget->SetQuestText(FText::FromString(Quest->QuestTextUpdate()));
+			QuestTextWidget->SetQuestText(Quest->GetQuestText());
 		}
 	}
 }

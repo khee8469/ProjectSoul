@@ -18,7 +18,7 @@ public:
 
 	virtual bool ClearCondition() override;
 
-	virtual FString QuestTextUpdate() override;
+	virtual FText GetQuestText() const override;
 
 private:
 	UFUNCTION()

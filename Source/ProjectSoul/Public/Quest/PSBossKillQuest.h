@@ -16,8 +16,6 @@ public:
 
 	virtual void StopTracking() override;
 
-	virtual FString QuestTextUpdate() override;
-
 private:
 	UFUNCTION()
 	void HandleEnemyDied(AActor* DeadEnemy);

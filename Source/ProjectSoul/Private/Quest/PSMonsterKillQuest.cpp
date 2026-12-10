@@ -44,14 +44,15 @@ bool UPSMonsterKillQuest::ClearCondition()
 	return false;
 }
 
-FString UPSMonsterKillQuest::QuestTextUpdate()
+FText UPSMonsterKillQuest::GetQuestText() const
 {
-	APSGameStateBase* GameStateBase = Cast<APSGameStateBase>(GetWorld()->GetGameState());
-	if (GameStateBase)
+	int32 Remaining = 0;
+	if (const APSGameStateBase* GameStateBase = Cast<APSGameStateBase>(GetWorld()->GetGameState()))
 	{
-		FString QuestText = FString::Printf(TEXT("Remaining Monsters : %d"), GameStateBase->RemainingEnemies);
-		return QuestText;
+		Remaining = GameStateBase->RemainingEnemies;
 	}
 
-	return "";
+	FFormatNamedArguments Args;
+	Args.Add(TEXT("Remaining"), Remaining);
+	return FText::Format(QuestText, Args);
 }

@@ -22,7 +22,7 @@ public:
 
 	virtual bool ClearCondition();
 
-	virtual FString QuestTextUpdate();
+	virtual FText GetQuestText() const;
 
 	const TArray<TSubclassOf<UPSQuestBase>>& GetNextQuests() const;
 
@@ -36,6 +36,9 @@ protected:
 	void NotifyStateChanged();
 
 protected:
+	UPROPERTY(EditDefaultsOnly, Category = "Quest")
+	FText QuestText;
+
 	UPROPERTY(EditDefaultsOnly, Category = "Quest")
 	TArray<TSubclassOf<UPSQuestBase>> NextQuests;
 

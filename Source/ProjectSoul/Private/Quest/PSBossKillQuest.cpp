@@ -32,8 +32,3 @@ void UPSBossKillQuest::HandleEnemyDied(AActor* DeadEnemy)
 		NotifyStateChanged();
 	}
 }
-
-FString UPSBossKillQuest::QuestTextUpdate()
-{
-	return TEXT("Boss Kill");
-}
