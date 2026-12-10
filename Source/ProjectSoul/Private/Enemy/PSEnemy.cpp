@@ -2,6 +2,7 @@
 #include "Enemy/PSEnemyAIController.h"
 #include "Gameplay/PSGameModeBase.h"
 #include "Gameplay/PSAudioManagerSubsystem.h"
+#include "Gameplay/PSEnemyEventSubsystem.h"
 #include "Character/PSCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "StateMachine/EnemyStateMachine.h"
@@ -246,6 +247,11 @@ float APSEnemy::TakeDamage(
 		HiddenHitHealthWidget();
 		ShowHealthWidget(false);
 		OnEnemyDie.Broadcast(this);
+
+		if (UPSEnemyEventSubsystem* EnemyEvents = GetWorld()->GetSubsystem<UPSEnemyEventSubsystem>())
+		{
+			EnemyEvents->BroadcastEnemyDied(this);
+		}
 	}
 	else
 	{
@@ -253,6 +259,11 @@ float APSEnemy::TakeDamage(
 	}
 
 	OnHit.Broadcast(this, DamageAmount);
+
+	if (UPSEnemyEventSubsystem* EnemyEvents = GetWorld()->GetSubsystem<UPSEnemyEventSubsystem>())
+	{
+		EnemyEvents->BroadcastEnemyHit(this, DamageAmount);
+	}
 
 	return DamageAmount;
 }
