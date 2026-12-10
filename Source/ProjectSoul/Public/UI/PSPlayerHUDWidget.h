@@ -11,7 +11,6 @@ class UTextBlock;
 class UVerticalBox;
 class UPSQuestTextWidget;
 class APSCharacter;
-class APSTriggerActor;
 
 UCLASS()
 class PROJECTSOUL_API UPSPlayerHUDWidget : public UUserWidget
@@ -40,6 +39,9 @@ private:
 
 	UFUNCTION()
 	void OnEnemyHit(AActor* Enemy, float Damage);
+
+	UFUNCTION()
+	void OnEnemyDied(AActor* Enemy);
 
 	UFUNCTION()
 	void OnUpdateHPBar(float CurrentValue, float MaxValue);
@@ -138,7 +140,6 @@ private:
 
 	// 해제용 참조
 	TWeakObjectPtr<APSCharacter> BoundCharacter;
-	TWeakObjectPtr<APSTriggerActor> BoundTrigger;
 	TWeakObjectPtr<AActor> CurrentBoss;
 
 	FTimerHandle LockOnPositionHandle;

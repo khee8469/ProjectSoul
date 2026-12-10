@@ -4,10 +4,10 @@
 #include "GameFramework/Actor.h"
 #include "PSTriggerActor.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTrigger, AActor*, Monster, bool, bIsAreaIn);
-
 class UBoxComponent;
 
+// 보스 전투 영역
+// 플레이어와 보스가 모두 영역 안에 있으면 전투 시작, 둘 중 하나라도 나가면 전투 종료를 적 이벤트 Subsystem으로 알림
 UCLASS()
 class PROJECTSOUL_API APSTriggerActor : public AActor
 {
@@ -18,10 +18,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-
-public:
-	UPROPERTY(BlueprintAssignable, Category = "Event")
-	FOnTrigger OnTrigger; 
 
 private:
 	UFUNCTION()
@@ -42,10 +38,11 @@ private:
 		int32 OtherBodyIndex
 	);
 
+	void RefreshEngagedBoss();
+
 private:
 	UPROPERTY(EditAnywhere, Category = "Tirgger")
 	TObjectPtr<UBoxComponent> BossTrigger;
 
-	UPROPERTY()
-	TArray<AActor*> TriggerOnMonsters;
+	TWeakObjectPtr<AActor> EngagedBoss;
 };

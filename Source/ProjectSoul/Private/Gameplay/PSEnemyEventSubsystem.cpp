@@ -14,3 +14,8 @@ void UPSEnemyEventSubsystem::BroadcastEnemyDied(AActor* Enemy)
 {
 	OnEnemyDied.Broadcast(Enemy);
 }
+
+void UPSEnemyEventSubsystem::BroadcastBossEngaged(AActor* Boss, bool bEngaged)
+{
+	OnBossEngaged.Broadcast(Boss, bEngaged);
+}

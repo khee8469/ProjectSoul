@@ -1,6 +1,5 @@
 #include "UI/PSPlayerHUDWidget.h"
 #include "UI/PSMonsterHitWidget.h"
-#include "UI/PSTriggerActor.h"
 #include "UI/PSQuestTextWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
@@ -68,14 +67,11 @@ void UPSPlayerHUDWidget::BindGameEvents()
 	if (UPSEnemyEventSubsystem* EnemyEvents = GetWorld()->GetSubsystem<UPSEnemyEventSubsystem>())
 	{
 		EnemyEvents->OnEnemyHit.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
+		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSPlayerHUDWidget::OnEnemyDied);
+		EnemyEvents->OnBossEngaged.AddUniqueDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
 		EnemyEvents->OnEnemyDied.AddUniqueDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
 	}
 
-	if (APSTriggerActor* TriggerActor = Cast<APSTriggerActor>(UGameplayStatics::GetActorOfClass(GetWorld(), APSTriggerActor::StaticClass())))
-	{
-		BoundTrigger = TriggerActor;
-		TriggerActor->OnTrigger.AddUniqueDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
-	}
 }
 
 void UPSPlayerHUDWidget::UnbindGameEvents()
@@ -90,11 +86,6 @@ void UPSPlayerHUDWidget::UnbindGameEvents()
 	}
 	BoundCharacter.Reset();
 
-	if (APSTriggerActor* TriggerActor = BoundTrigger.Get())
-	{
-		TriggerActor->OnTrigger.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
-	}
-	BoundTrigger.Reset();
 	CurrentBoss.Reset();
 
 	if (UWorld* World = GetWorld())
@@ -102,6 +93,8 @@ void UPSPlayerHUDWidget::UnbindGameEvents()
 		if (UPSEnemyEventSubsystem* EnemyEvents = World->GetSubsystem<UPSEnemyEventSubsystem>())
 		{
 			EnemyEvents->OnEnemyHit.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyHit);
+			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyDied);
+			EnemyEvents->OnBossEngaged.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
 			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::QuestUpdateDelegate);
 		}
 
@@ -119,6 +112,15 @@ void UPSPlayerHUDWidget::OnEnemyHit(AActor* Enemy, float Damage)
 	if (Enemy && Enemy == CurrentBoss.Get())
 	{
 		UpdateBossHPBar(Enemy);
+	}
+}
+
+void UPSPlayerHUDWidget::OnEnemyDied(AActor* Enemy)
+{
+	// 보스가 죽으면 보스 HP 바 숨김
+	if (Enemy && Enemy == CurrentBoss.Get())
+	{
+		HiddenBossStatusWidget();
 	}
 }
 
@@ -275,16 +277,16 @@ void UPSPlayerHUDWidget::ShowBossStatusWidget(AActor* BossMonster, bool bIsAreaI
 			BossHPBar->SetPercent(1.0f);
 		}
 	}
-	else
+	else if (!BossMonster || BossMonster == CurrentBoss.Get())
 	{
-		BossStatsVerticalBox->SetVisibility(ESlateVisibility::Hidden);
-		CurrentBoss.Reset();
+		HiddenBossStatusWidget();
 	}
 }
 
 void UPSPlayerHUDWidget::HiddenBossStatusWidget()
 {
 	BossStatsVerticalBox->SetVisibility(ESlateVisibility::Hidden);
+	CurrentBoss.Reset();
 }
 
 void UPSPlayerHUDWidget::UpdateBossHPBar(AActor* Monster)
