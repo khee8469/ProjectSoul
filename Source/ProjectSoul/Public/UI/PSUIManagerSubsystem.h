@@ -14,6 +14,8 @@ class PROJECTSOUL_API UPSUIManagerSubsystem : public UGameInstanceSubsystem
 public:
 	UPSUIManagerSubsystem();
 
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+
 	UFUNCTION()
 	void ShowCurrentWidget();
 
@@ -30,28 +32,28 @@ private:
 	void ShowPlayerHUD();
 
 private:
-	UPROPERTY(EditAnywhere, Category = "Widget")
+	UPROPERTY()
 	TSubclassOf<UUserWidget> MainMenuWidgetClass;
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> MainMenuWidgetInstance;
 
 
-	UPROPERTY(EditAnywhere, Category = "Widget")
+	UPROPERTY()
 	TSubclassOf<UUserWidget> PlayerHUDWidgetClass;
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> PlayerHUDWidgetInstance;
 	
 
-	UPROPERTY(EditAnywhere, Category = "Widget")
+	UPROPERTY()
 	TSubclassOf<UUserWidget> GameOverWidgetClass;
 
 	UPROPERTY()
 	TObjectPtr<UUserWidget> GameOverWidgetInstance;
 
 
-	UPROPERTY(EditAnywhere, Category = "Widget")
+	UPROPERTY()
 	TSubclassOf<UUserWidget> LoadingWidgetClass;
 
 	UPROPERTY()

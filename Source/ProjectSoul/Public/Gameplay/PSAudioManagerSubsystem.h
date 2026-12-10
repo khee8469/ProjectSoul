@@ -30,19 +30,19 @@ public:
 	void PlayGameClearSFX(float Volume = 1.0f);
 
 protected:
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio")
+    UPROPERTY()
     TObjectPtr<USoundBase> DefaultBGM;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio")
+    UPROPERTY()
     TObjectPtr<USoundBase> BossBGM;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio")
+    UPROPERTY()
     TObjectPtr<USoundBase> GameOverSFX;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio")
+    UPROPERTY()
     TObjectPtr<USoundBase> GameClearSFX;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Audio")
+    UPROPERTY()
     TObjectPtr<USoundAttenuation> DefaultAttenuation;
 
 private:

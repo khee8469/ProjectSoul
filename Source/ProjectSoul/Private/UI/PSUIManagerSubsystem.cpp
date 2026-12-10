@@ -4,6 +4,7 @@
 #include "Components/Button.h"
 #include "Blueprint/UserWidget.h"
 #include "Gameplay/PSGameModeBase.h"
+#include "Gameplay/PSGameSettings.h"
 #include "Kismet/GameplayStatics.h"
 
 UPSUIManagerSubsystem::UPSUIManagerSubsystem()
@@ -16,29 +17,22 @@ UPSUIManagerSubsystem::UPSUIManagerSubsystem()
 	GameOverWidgetInstance = nullptr;
 	LoadingWidgetClass = nullptr;
 	LoadingWidgetInstance = nullptr;
+}
 
-	ConstructorHelpers::FClassFinder<UUserWidget> MainMenuWidgetBPClass(TEXT("/Game/Blueprints/UI/WBP_PSMainMenuWidget.WBP_PSMainMenuWidget_C"));
-	if (MainMenuWidgetBPClass.Succeeded())
-	{
-		MainMenuWidgetClass = MainMenuWidgetBPClass.Class;
-	}
+void UPSUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
 
-	ConstructorHelpers::FClassFinder<UUserWidget> PlayerHUDWidgetBPClass(TEXT("/Game/Blueprints/UI/WBP_PSPlayerHUDWidget.WBP_PSPlayerHUDWidget_C"));
-	if (MainMenuWidgetBPClass.Succeeded())
-	{
-		PlayerHUDWidgetClass = PlayerHUDWidgetBPClass.Class;
-	}
+	// 사용할 위젯은 Project Settings > Game > Project Soul에서 지정
+	const UPSGameSettings* Settings = GetDefault<UPSGameSettings>();
+	MainMenuWidgetClass = Settings->MainMenuWidgetClass.LoadSynchronous();
+	PlayerHUDWidgetClass = Settings->PlayerHUDWidgetClass.LoadSynchronous();
+	GameOverWidgetClass = Settings->GameOverWidgetClass.LoadSynchronous();
+	LoadingWidgetClass = Settings->LoadingWidgetClass.LoadSynchronous();
 
-	ConstructorHelpers::FClassFinder<UUserWidget> GameOverWidgetBPClass(TEXT("/Game/Blueprints/UI/WBP_PSGameOverWidget.WBP_PSGameOverWidget_C"));
-	if (MainMenuWidgetBPClass.Succeeded())
+	if (!MainMenuWidgetClass || !PlayerHUDWidgetClass || !GameOverWidgetClass || !LoadingWidgetClass)
 	{
-		GameOverWidgetClass = GameOverWidgetBPClass.Class;
-	}
-
-	ConstructorHelpers::FClassFinder<UUserWidget> LoadingWidgetBPClass(TEXT("/Game/Blueprints/UI/WBP_PSLoadingWidget.WBP_PSLoadingWidget_C"));
-	if (LoadingWidgetBPClass.Succeeded())
-	{
-		LoadingWidgetClass = LoadingWidgetBPClass.Class;
+		UE_LOG(LogTemp, Error, TEXT("UIManager : Widget class is not set in Project Settings > Project Soul"));
 	}
 }
 

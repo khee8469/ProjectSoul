@@ -1,63 +1,35 @@
 #include "Gameplay/PSAudioManagerSubsystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/AudioComponent.h"
+#include "Gameplay/PSGameSettings.h"
 
 UPSAudioManagerSubsystem::UPSAudioManagerSubsystem() :
 	CurrentBGMComponent(nullptr)
 {
-	ConstructorHelpers::FObjectFinder<USoundBase> DefaultBGMObj(TEXT("/Game/Resources/Sounds/Background/CavesAndDungeons/CUE/The_Labyrinth_Loop_B_Cue.The_Labyrinth_Loop_B_Cue"));
-	if (DefaultBGMObj.Succeeded())
-	{
-		DefaultBGM = DefaultBGMObj.Object;
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load DefaultBGM"));
-	}
-
-	ConstructorHelpers::FObjectFinder<USoundBase> BossBGMObj(TEXT("/Game/Resources/Sounds/Background/Starter_Pack_v_2_0/Cues/The_Adventurer_Preparing_Full_Cue.The_Adventurer_Preparing_Full_Cue"));
-	if (BossBGMObj.Succeeded())
-	{
-		BossBGM = BossBGMObj.Object;
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load BossBGM"));
-	}
-
-	ConstructorHelpers::FObjectFinder<USoundBase> GameClearObj(TEXT("/Game/Resources/Sounds/Gameplay/GameClear.GameClear"));
-	if (GameClearObj.Succeeded())
-	{
-		GameClearSFX = GameClearObj.Object;
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load GameClearSFX"));
-	}
-
-	ConstructorHelpers::FObjectFinder<USoundBase> GameOverObj(TEXT("/Game/Resources/Sounds/Gameplay/GameOver.GameOver"));
-	if (GameOverObj.Succeeded())
-	{
-		GameOverSFX = GameOverObj.Object;
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load GameOverSFX"));
-	}
-
-	ConstructorHelpers::FObjectFinder<USoundAttenuation> AttenObj(TEXT("/Game/Audio/SA_Default.SA_Default"));
-	if (AttenObj.Succeeded())
-	{
-		DefaultAttenuation = AttenObj.Object;
-	}
-	else
-	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load DefaultAttenuation"));
-	}
+	DefaultBGM = nullptr;
+	BossBGM = nullptr;
+	GameOverSFX = nullptr;
+	GameClearSFX = nullptr;
+	DefaultAttenuation = nullptr;
 }
 
 void UPSAudioManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
+	Super::Initialize(Collection);
+
+	// 사용할 사운드는 Project Settings > Game > Project Soul에서 지정
+	const UPSGameSettings* Settings = GetDefault<UPSGameSettings>();
+	DefaultBGM = Settings->DefaultBGM.LoadSynchronous();
+	BossBGM = Settings->BossBGM.LoadSynchronous();
+	GameOverSFX = Settings->GameOverSFX.LoadSynchronous();
+	GameClearSFX = Settings->GameClearSFX.LoadSynchronous();
+	DefaultAttenuation = Settings->DefaultAttenuation.LoadSynchronous();
+
+	if (!DefaultBGM || !BossBGM || !GameOverSFX || !GameClearSFX || !DefaultAttenuation)
+	{
+		UE_LOG(LogTemp, Error, TEXT("AudioManager : Sound is not set in Project Settings > Project Soul"));
+	}
+
 	if (DefaultBGM)
 	{
 		BGMMap.Add("Default", DefaultBGM);
