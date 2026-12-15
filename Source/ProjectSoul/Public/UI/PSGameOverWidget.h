@@ -6,6 +6,7 @@
 
 class UButton;
 class UTextBlock;
+class UWidgetAnimation;
 
 UCLASS()
 class PROJECTSOUL_API UPSGameOverWidget : public UUserWidget
@@ -60,7 +61,6 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> ClearOrDieText;
 
-	FTimerHandle GameOverFadeInTimer;
-
-	float GameOverFadeInTime;
+	UPROPERTY(Transient, meta = (BindWidgetAnimOptional))
+	TObjectPtr<UWidgetAnimation> FadeInAnim;
 };

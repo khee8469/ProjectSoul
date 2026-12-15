@@ -3,6 +3,7 @@
 #include "Quest/PSQuestManagerSubsystem.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
+#include "Animation/WidgetAnimation.h"
 #include "Kismet/GameplayStatics.h"
 #include "Gameplay/PSGameModeBase.h"
 #include "Gameplay/PSGameStateBase.h"
@@ -10,8 +11,6 @@
 void UPSGameOverWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	
-	GameOverFadeInTime = 3.0f;
 
 	MainMenuButton->OnClicked.AddDynamic(this, &UPSGameOverWidget::MainMenuButtonClick);
 	MainMenuButton->OnHovered.AddDynamic(this, &UPSGameOverWidget::MainMenuButtonHovered);
@@ -57,31 +56,16 @@ void UPSGameOverWidget::UpdateUI()
 
 void UPSGameOverWidget::WidgetFadeIn()
 {
-	SetRenderOpacity(0.0f);
-	MainMenuButton->SetVisibility(ESlateVisibility::Hidden);
-	ReStartButton->SetVisibility(ESlateVisibility::Hidden);
-
-	GetWorld()->GetTimerManager().SetTimer(
-		GameOverFadeInTimer,
-		[this]()
-		{
-			float CurrentOpacity = GetRenderOpacity();
-			CurrentOpacity += 0.02f / GameOverFadeInTime;
-			CurrentOpacity = FMath::Clamp(CurrentOpacity, 0.f, 1.f);
-			SetRenderOpacity(CurrentOpacity);
-
-			if (CurrentOpacity >= 1)
-			{
-				MainMenuButton->SetVisibility(ESlateVisibility::Visible);
-				ReStartButton->SetVisibility(ESlateVisibility::Visible);
-
-				GetWorld()->GetTimerManager().ClearTimer(GameOverFadeInTimer);
-			}
-		},
-		0.02f,
-		true,
-		2.0f
-	);
+	if (FadeInAnim)
+	{
+		PlayAnimation(FadeInAnim);
+	}
+	else
+	{
+		// 애니메이션 없으면 바로 버튼 표시
+		MainMenuButton->SetVisibility(ESlateVisibility::Visible);
+		ReStartButton->SetVisibility(ESlateVisibility::Visible);
+	}
 }
 
 void UPSGameOverWidget::MainMenuButtonClick()
