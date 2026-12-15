@@ -326,15 +326,11 @@ void UPSUIManagerSubsystem::CheckLoadingFinished()
 
 void UPSUIManagerSubsystem::ShowLoadingUI()
 {
-	if (!LoadingWidgetInstance)
-	{
-		LoadingWidgetInstance = CreateWidget(GetGameInstance(), LoadingWidgetClass);
-	}
-
-	if (LoadingWidgetInstance && !LoadingWidgetInstance->IsInViewport())
+	UPSLoadingWidget* LoadingWidget = GetLoadingWidget();
+	if (LoadingWidget && !LoadingWidget->IsInViewport())
 	{
 		// HUD 위에 그려지기
-		LoadingWidgetInstance->AddToViewport(100);
+		LoadingWidget->AddToViewport(100);
 	}
 }
 
