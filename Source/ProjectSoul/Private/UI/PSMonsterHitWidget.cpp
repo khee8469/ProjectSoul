@@ -19,6 +19,17 @@ void UPSMonsterHitWidget::NativeConstruct()
 	ProcessEvent(PlayAnimFunc, nullptr);
 }
 
+void UPSMonsterHitWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	// 몬스터 위치를 매 프레임 따라가기
+	if (TargetMonster.IsValid())
+	{
+		UpdateHitPosition();
+	}
+}
+
 void UPSMonsterHitWidget::SetDamageText(int Damage)
 {
 	UTextBlock* TextBlock = Cast<UTextBlock>(DamageText);
@@ -27,6 +38,11 @@ void UPSMonsterHitWidget::SetDamageText(int Damage)
 
 void UPSMonsterHitWidget::UpdateHitPosition()
 {
+	if (!TargetMonster.IsValid())
+	{
+		return;
+	}
+
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	FVector MonsterLocation = TargetMonster->GetActorLocation();
 	FVector2D ScreenPosition;
@@ -51,15 +67,7 @@ void UPSMonsterHitWidget::ShowHitWidget(AActor* Monster, float Damage)
 {
 	TargetMonster = Monster;
 	SetDamageText(Damage);
-
-	GetWorld()->GetTimerManager().SetTimer(
-		HitPositionTimer,
-		this,
-		&UPSMonsterHitWidget::UpdateHitPosition,
-		0.02f,
-		true
-	);
-
+	UpdateHitPosition();
 	GetWorld()->GetTimerManager().SetTimer(
 		HitEndTimer,
 		this,
@@ -73,6 +81,5 @@ void UPSMonsterHitWidget::HiddenHitWidget()
 	RemoveFromParent();
 	TargetMonster = nullptr;
 
-	GetWorld()->GetTimerManager().ClearTimer(HitPositionTimer);
 	GetWorld()->GetTimerManager().ClearTimer(HitEndTimer);
 }

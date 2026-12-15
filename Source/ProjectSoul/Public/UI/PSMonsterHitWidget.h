@@ -20,6 +20,8 @@ protected:
 	virtual void NativeOnInitialized() override;
 
 	virtual void NativeConstruct() override;
+
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	
 private:
 	void SetDamageText(int Damage);
@@ -36,9 +38,9 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DamageText;
 
-	TObjectPtr<AActor> TargetMonster;
+	// 몬스터가 사라지면 자동으로 무효가 되도록 약한 참조
+	TWeakObjectPtr<AActor> TargetMonster;
 
-	FTimerHandle HitPositionTimer;
 	FTimerHandle HitEndTimer;
 	bool bIsAddToViewport;
 };
