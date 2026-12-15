@@ -7,6 +7,7 @@
 class UUserWidget;
 class USoundBase;
 class USoundAttenuation;
+class UWorld;
 
 // Project Settings > Game > Project Soul에서 세팅, Config/DefaultGame.ini에 저장 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Project Soul"))
@@ -15,6 +16,12 @@ class PROJECTSOUL_API UPSGameSettings : public UDeveloperSettings
 	GENERATED_BODY()
 
 public:
+	UPROPERTY(Config, EditAnywhere, Category = "Level")
+	TSoftObjectPtr<UWorld> MainMenuLevel;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Level")
+	TSoftObjectPtr<UWorld> GameStartLevel;
+
 	UPROPERTY(Config, EditAnywhere, Category = "UI")
 	TSoftClassPtr<UUserWidget> MainMenuWidgetClass;
 
