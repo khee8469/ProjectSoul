@@ -45,6 +45,35 @@ void UPSPlayerHUDWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
+void UPSPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (!FMath::IsNearlyEqual(DisplayHP, CurrentHP, 0.001f))
+	{
+		DisplayHP = FMath::FInterpTo(DisplayHP, CurrentHP, InDeltaTime, LerpSpeed);
+		if (HPBar)
+		{
+			HPBar->SetPercent(DisplayHP);
+		}
+	}
+
+	if (!FMath::IsNearlyEqual(DisplayMP, CurrentMP, 0.001f))
+	{
+		DisplayMP = FMath::FInterpTo(DisplayMP, CurrentMP, InDeltaTime, LerpSpeed);
+		if (MPBar)
+		{
+			MPBar->SetPercent(DisplayMP);
+		}
+	}
+
+	// 락온 중이면 표시 위치 갱신
+	if (LockOnTarget.IsValid())
+	{
+		UpdateLockOnPosition();
+	}
+}
+
 void UPSPlayerHUDWidget::BindGameEvents()
 {
 	if (APSCharacter* PSCharacter = GetCharacter())
@@ -109,11 +138,6 @@ void UPSPlayerHUDWidget::UnbindGameEvents()
 			EnemyEvents->OnEnemyDied.RemoveDynamic(this, &UPSPlayerHUDWidget::OnEnemyDied);
 			EnemyEvents->OnBossEngaged.RemoveDynamic(this, &UPSPlayerHUDWidget::ShowBossStatusWidget);
 		}
-
-		// 타이머 정리
-		World->GetTimerManager().ClearTimer(HPUpdateTimer);
-		World->GetTimerManager().ClearTimer(MPUpdateTimer);
-		World->GetTimerManager().ClearTimer(LockOnPositionHandle);
 	}
 }
 
@@ -140,30 +164,6 @@ void UPSPlayerHUDWidget::OnUpdateHPBar(float CurrentValue, float MaxValue)
 {
 	CurrentHP = CurrentValue / MaxValue;
 
-	if (GetWorld()->GetTimerManager().IsTimerActive(HPUpdateTimer))
-	{
-		GetWorld()->GetTimerManager().ClearTimer(HPUpdateTimer);
-	}
-
-	GetWorld()->GetTimerManager().SetTimer(
-		HPUpdateTimer,
-		[this]()
-		{
-			DisplayHP = FMath::FInterpTo(DisplayHP, CurrentHP, 0.02f, LerpSpeed);
-			if (HPBar)
-			{
-				HPBar->SetPercent(DisplayHP);
-			}
-
-			if (FMath::IsNearlyEqual(DisplayHP, CurrentHP, 0.001f))
-			{
-				GetWorld()->GetTimerManager().ClearTimer(HPUpdateTimer);
-			}
-		},
-		0.02f,
-		true
-	);
-
 	if (HPBarContainer)
 	{
 		float NewWidth = MaxValue * SizeBoxMultiplier;
@@ -180,30 +180,6 @@ void UPSPlayerHUDWidget::OnUpdateHPBar(float CurrentValue, float MaxValue)
 void UPSPlayerHUDWidget::OnUpdateMPBar(float CurrentValue, float MaxValue)
 {
 	CurrentMP = CurrentValue / MaxValue;
-
-	if (GetWorld()->GetTimerManager().IsTimerActive(MPUpdateTimer))
-	{
-		GetWorld()->GetTimerManager().ClearTimer(MPUpdateTimer);
-	}
-
-	GetWorld()->GetTimerManager().SetTimer(
-		MPUpdateTimer,
-		[this]()
-		{
-			DisplayMP = FMath::FInterpTo(DisplayMP, CurrentMP, 0.02f, LerpSpeed);
-			if (MPBar)
-			{
-				MPBar->SetPercent(DisplayMP);
-			}
-
-			if (FMath::IsNearlyEqual(DisplayMP, CurrentMP, 0.001f))
-			{
-				GetWorld()->GetTimerManager().ClearTimer(MPUpdateTimer);
-			}
-		},
-		0.02f,
-		true
-	);
 
 	if (MPBarContainer)
 	{
@@ -245,14 +221,6 @@ void UPSPlayerHUDWidget::ShowLockOnWidget(AActor* CurrentTarget)
 		bLockOn = true;
 		LockOnTarget = CurrentTarget;
 		LockOnImage->SetVisibility(ESlateVisibility::Visible);
-
-		GetWorld()->GetTimerManager().SetTimer(
-			LockOnPositionHandle,
-			this,
-			&UPSPlayerHUDWidget::UpdateLockOnPosition,
-			0.02f,
-			true
-		);
 	}
 	else
 	{
@@ -264,7 +232,6 @@ void UPSPlayerHUDWidget::ShowLockOnWidget(AActor* CurrentTarget)
 void UPSPlayerHUDWidget::HiddenLockOnWidget()
 {
 	LockOnImage->SetVisibility(ESlateVisibility::Hidden);
-	GetWorld()->GetTimerManager().ClearTimer(LockOnPositionHandle);
 	LockOnTarget = nullptr;
 }
 
@@ -322,7 +289,7 @@ void UPSPlayerHUDWidget::OnUpdatePotionCount(int32 CurrentPotionCount)
 
 void UPSPlayerHUDWidget::UpdateLockOnPosition()
 {
-	if (LockOnTarget)
+	if (LockOnTarget.IsValid())
 	{
 		if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
 		{

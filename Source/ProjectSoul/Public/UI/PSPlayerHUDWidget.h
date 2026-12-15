@@ -29,6 +29,8 @@ protected:
 
 	virtual void NativeDestruct() override;
 
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
 private:
 	// 화면에 활성화 시 바인딩
 	void BindGameEvents();
@@ -138,8 +140,8 @@ private:
 	TWeakObjectPtr<APSCharacter> BoundCharacter;
 	TWeakObjectPtr<AActor> CurrentBoss;
 
-	FTimerHandle LockOnPositionHandle;
-	AActor* LockOnTarget;
+	// 락온한 적이 죽어 사라지면 자동으로 무효가 되도록 약한 참조
+	TWeakObjectPtr<AActor> LockOnTarget;
 
 	float SizeBoxMultiplier;
 	bool bLockOn;
@@ -147,9 +149,7 @@ private:
 	float CurrentHP;
 	float DisplayHP;
 	float LerpSpeed;
-	FTimerHandle HPUpdateTimer;
 
 	float CurrentMP;
 	float DisplayMP;
-	FTimerHandle MPUpdateTimer;
 };
