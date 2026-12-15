@@ -87,13 +87,13 @@ void UPSGameOverWidget::WidgetFadeIn()
 void UPSGameOverWidget::MainMenuButtonClick()
 {
 	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
-	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("MenuLevel");
+	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->OpenMainMenuLevel();
 }
 
 void UPSGameOverWidget::RestartButtonClick()
 {
 	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
-	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("Demonstration");
+	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->RestartGameLevel();
 }
 
 void UPSGameOverWidget::MainMenuButtonHovered()

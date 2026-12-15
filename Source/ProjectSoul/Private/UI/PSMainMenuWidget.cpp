@@ -29,7 +29,7 @@ void UPSMainMenuWidget::NativePreConstruct()
 void UPSMainMenuWidget::StartButtonClick()
 {
 	GetGameInstance()->GetSubsystem<UPSQuestManagerSubsystem>()->ResetQuests();
-	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->LevelLoading("Demonstration");
+	GetGameInstance()->GetSubsystem<UPSUIManagerSubsystem>()->OpenGameLevel();
 }
 
 void UPSMainMenuWidget::EndButtonClick()
