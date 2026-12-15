@@ -4,14 +4,23 @@
 #include "Blueprint/UserWidget.h"
 #include "PSLoadingWidget.generated.h"
 
-class UTextBlock;
 class UProgressBar;
+class UImage;
 
 UCLASS()
 class PROJECTSOUL_API UPSLoadingWidget : public UUserWidget
 {
 	GENERATED_BODY()
-	
+
+public:
+	void SetProgress(float Progress);
+
+	void SetProgressVisible(bool bVisible);
+
 protected:
-	virtual void NativePreConstruct() override;
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> LoadingProgressBar;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UImage> LoadingBarBackImage;
 };

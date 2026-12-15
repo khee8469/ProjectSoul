@@ -1,10 +1,26 @@
 #include "UI/PSLoadingWidget.h"
+#include "Components/ProgressBar.h"
+#include "Components/Image.h"
 
-void UPSLoadingWidget::NativePreConstruct()
+void UPSLoadingWidget::SetProgress(float Progress)
 {
-	UFunction* LoadingAnim = FindFunction(FName("LoadingAnim"));
-	if (LoadingAnim)
+	if (LoadingProgressBar)
 	{
-		ProcessEvent(LoadingAnim, nullptr);
+		LoadingProgressBar->SetPercent(FMath::Clamp(Progress, 0.f, 1.f));
+	}
+}
+
+void UPSLoadingWidget::SetProgressVisible(bool bVisible)
+{
+	const ESlateVisibility NewVisibility = bVisible ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed;
+
+	if (LoadingProgressBar)
+	{
+		LoadingProgressBar->SetVisibility(NewVisibility);
+	}
+
+	if (LoadingBarBackImage)
+	{
+		LoadingBarBackImage->SetVisibility(NewVisibility);
 	}
 }
