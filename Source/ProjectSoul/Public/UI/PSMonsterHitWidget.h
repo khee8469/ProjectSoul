@@ -20,6 +20,9 @@ public:
 	// 풀에서 재사용 가능 여부
 	bool IsInUse() const { return bInUse; }
 
+	// 풀에 다시 넣기
+	void HiddenHitWidget();
+
 protected:
 	virtual void NativeOnInitialized() override;
 
@@ -28,7 +31,6 @@ protected:
 private:
 	void SetDamageText(int Damage);
 	void UpdateHitPosition();
-	void HiddenHitWidget();
 
 private:
 	UPROPERTY(meta = (BindWidget))

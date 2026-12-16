@@ -9,6 +9,7 @@ class UProgressBar;
 class UImage;
 class UTextBlock;
 class UVerticalBox;
+class UCanvasPanel;
 class UPSQuestTextWidget;
 class UPSMonsterHitWidget;
 class UPSQuestBase;
@@ -75,8 +76,11 @@ private:
 
 	APSCharacter* GetCharacter();
 
-	// 히트위젯 풀에서 가져오거나 생성
+	// 히트위젯 풀에서 가져오기
 	UPSMonsterHitWidget* GetHitWidgetFromPool();
+
+	// 히트 위젯 풀에 추가
+	UPSMonsterHitWidget* CreateHitWidget();
 
 	void CreateQuestText(UPSQuestBase* Quest);
 
@@ -84,10 +88,16 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Widget Class")
 	TSubclassOf<UUserWidget> MonsterHitWidgetClass;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit Widget", meta = (ClampMin = "0"))
+	int32 HitWidgetPoolSize = 10;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Widget Class")
 	TSubclassOf<UUserWidget> QuestTextWidgetClass;
 
 private:
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UCanvasPanel> HitWidgetLayer;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<USizeBox> HPBarContainer;
 

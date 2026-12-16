@@ -45,14 +45,9 @@ void UPSMonsterHitWidget::UpdateHitPosition()
 	float ViewportScale = UWidgetLayoutLibrary::GetViewportScale(this);
 	ScreenPosition /= ViewportScale;
 
-	if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(HitCanvasPanel->Slot))
+	if (UCanvasPanelSlot* CanvasSlot = Cast<UCanvasPanelSlot>(Slot))
 	{
 		CanvasSlot->SetPosition(ScreenPosition);
-
-		if (!IsInViewport())
-		{
-			AddToViewport();
-		}
 	}
 }
 
@@ -84,5 +79,8 @@ void UPSMonsterHitWidget::HiddenHitWidget()
 	TargetMonster = nullptr;
 	bInUse = false;
 
-	GetWorld()->GetTimerManager().ClearTimer(HitEndTimer);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(HitEndTimer);
+	}
 }

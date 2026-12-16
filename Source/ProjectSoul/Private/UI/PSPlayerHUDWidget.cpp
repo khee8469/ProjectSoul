@@ -6,6 +6,7 @@
 #include "Components/Image.h"
 #include "Components/VerticalBox.h"
 #include "Components/TextBlock.h"
+#include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Character/PSCharacter.h"
 #include "Enemy/PSEnemy.h"
@@ -23,6 +24,11 @@ void UPSPlayerHUDWidget::NativeOnInitialized()
 	LerpSpeed = 6.0f;
 	SizeBoxMultiplier = 3.0f;
 	HiddenBossStatusWidget();
+
+	for (int32 i = 0; i < HitWidgetPoolSize; ++i)
+	{
+		CreateHitWidget();
+	}
 }
 
 void UPSPlayerHUDWidget::NativeConstruct()
@@ -44,12 +50,12 @@ void UPSPlayerHUDWidget::NativeDestruct()
 
 	for (UPSMonsterHitWidget* HitWidget : HitWidgetPool)
 	{
-		if (HitWidget)
+		// 표시 중이던 위젯만 초기화
+		if (HitWidget && HitWidget->IsInUse())
 		{
-			HitWidget->RemoveFromParent();
+			HitWidget->HiddenHitWidget();
 		}
 	}
-	HitWidgetPool.Empty();
 
 	Super::NativeDestruct();
 }
@@ -255,7 +261,7 @@ void UPSPlayerHUDWidget::ShowHitWidget(AActor* LockOnMonster, float Damage)
 
 UPSMonsterHitWidget* UPSPlayerHUDWidget::GetHitWidgetFromPool()
 {
-	// 표시가 끝나 쉬고 있는 위젯 재사용
+	// 쉬고 있는 위젯 재사용
 	for (UPSMonsterHitWidget* HitWidget : HitWidgetPool)
 	{
 		if (HitWidget && !HitWidget->IsInUse())
@@ -264,13 +270,26 @@ UPSMonsterHitWidget* UPSPlayerHUDWidget::GetHitWidgetFromPool()
 		}
 	}
 
-	// 모두 사용 중이면 새로 만들어 풀에 추가
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	UPSMonsterHitWidget* NewHitWidget = CreateWidget<UPSMonsterHitWidget>(PC, MonsterHitWidgetClass);
-	if (NewHitWidget)
+	// 모두 사용 중이면 새로 생성
+	return CreateHitWidget();
+}
+
+UPSMonsterHitWidget* UPSPlayerHUDWidget::CreateHitWidget()
+{
+	if (!HitWidgetLayer || !MonsterHitWidgetClass)
 	{
-		HitWidgetPool.Add(NewHitWidget);
+		return nullptr;
 	}
+
+	UPSMonsterHitWidget* NewHitWidget = CreateWidget<UPSMonsterHitWidget>(this, MonsterHitWidgetClass);
+	if (!NewHitWidget)
+	{
+		return nullptr;
+	}
+
+	HitWidgetLayer->AddChildToCanvas(NewHitWidget);
+	NewHitWidget->SetVisibility(ESlateVisibility::Collapsed);
+	HitWidgetPool.Add(NewHitWidget);
 
 	return NewHitWidget;
 }
