@@ -10,6 +10,7 @@ class UImage;
 class UTextBlock;
 class UVerticalBox;
 class UPSQuestTextWidget;
+class UPSMonsterHitWidget;
 class UPSQuestBase;
 class APSCharacter;
 
@@ -74,6 +75,9 @@ private:
 
 	APSCharacter* GetCharacter();
 
+	// 히트위젯 풀에서 가져오거나 생성
+	UPSMonsterHitWidget* GetHitWidgetFromPool();
+
 	void CreateQuestText(UPSQuestBase* Quest);
 
 protected:
@@ -135,6 +139,10 @@ private:
 
 	UPROPERTY()
 	TMap<TObjectPtr<UPSQuestBase>, TObjectPtr<UPSQuestTextWidget>> QuestMap;
+
+	// 히트 위젯 풀
+	UPROPERTY()
+	TArray<TObjectPtr<UPSMonsterHitWidget>> HitWidgetPool;
 
 	// 해제용 참조
 	TWeakObjectPtr<APSCharacter> BoundCharacter;

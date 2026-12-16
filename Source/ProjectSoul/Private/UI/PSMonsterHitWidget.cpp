@@ -4,19 +4,13 @@
 #include "Components/CanvasPanel.h"
 #include "Components/Image.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
+#include "Animation/WidgetAnimation.h"
 
 void UPSMonsterHitWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	TargetMonster = nullptr;
-	bIsAddToViewport = false;
-}
-
-void UPSMonsterHitWidget::NativeConstruct()
-{
-	UFunction* PlayAnimFunc = FindFunction(FName("PlayHitAnim"));
-
-	ProcessEvent(PlayAnimFunc, nullptr);
+	bInUse = false;
 }
 
 void UPSMonsterHitWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -55,19 +49,26 @@ void UPSMonsterHitWidget::UpdateHitPosition()
 	{
 		CanvasSlot->SetPosition(ScreenPosition);
 
-		if (!bIsAddToViewport)
+		if (!IsInViewport())
 		{
 			AddToViewport();
-			bIsAddToViewport = true;
 		}
 	}
 }
 
 void UPSMonsterHitWidget::ShowHitWidget(AActor* Monster, float Damage)
 {
+	bInUse = true;
 	TargetMonster = Monster;
 	SetDamageText(Damage);
 	UpdateHitPosition();
+	SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	if (Anim_Hit)
+	{
+		PlayAnimation(Anim_Hit);
+	}
+
 	GetWorld()->GetTimerManager().SetTimer(
 		HitEndTimer,
 		this,
@@ -78,8 +79,10 @@ void UPSMonsterHitWidget::ShowHitWidget(AActor* Monster, float Damage)
 
 void UPSMonsterHitWidget::HiddenHitWidget()
 {
-	RemoveFromParent();
+	// 제거하지 않고 숨기기
+	SetVisibility(ESlateVisibility::Collapsed);
 	TargetMonster = nullptr;
+	bInUse = false;
 
 	GetWorld()->GetTimerManager().ClearTimer(HitEndTimer);
 }

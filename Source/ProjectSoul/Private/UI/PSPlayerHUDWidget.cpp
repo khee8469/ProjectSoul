@@ -42,6 +42,15 @@ void UPSPlayerHUDWidget::NativeDestruct()
 {
 	UnbindGameEvents();
 
+	for (UPSMonsterHitWidget* HitWidget : HitWidgetPool)
+	{
+		if (HitWidget)
+		{
+			HitWidget->RemoveFromParent();
+		}
+	}
+	HitWidgetPool.Empty();
+
 	Super::NativeDestruct();
 }
 
@@ -238,10 +247,32 @@ void UPSPlayerHUDWidget::HiddenLockOnWidget()
 
 void UPSPlayerHUDWidget::ShowHitWidget(AActor* LockOnMonster, float Damage)
 {
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (UPSMonsterHitWidget* HitWidget = GetHitWidgetFromPool())
+	{
+		HitWidget->ShowHitWidget(LockOnMonster, Damage);
+	}
+}
 
-	UPSMonsterHitWidget* HitWidgetInstance = CreateWidget<UPSMonsterHitWidget>(PC, MonsterHitWidgetClass);
-	HitWidgetInstance->ShowHitWidget(LockOnMonster, Damage);
+UPSMonsterHitWidget* UPSPlayerHUDWidget::GetHitWidgetFromPool()
+{
+	// 표시가 끝나 쉬고 있는 위젯 재사용
+	for (UPSMonsterHitWidget* HitWidget : HitWidgetPool)
+	{
+		if (HitWidget && !HitWidget->IsInUse())
+		{
+			return HitWidget;
+		}
+	}
+
+	// 모두 사용 중이면 새로 만들어 풀에 추가
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	UPSMonsterHitWidget* NewHitWidget = CreateWidget<UPSMonsterHitWidget>(PC, MonsterHitWidgetClass);
+	if (NewHitWidget)
+	{
+		HitWidgetPool.Add(NewHitWidget);
+	}
+
+	return NewHitWidget;
 }
 
 void UPSPlayerHUDWidget::ShowBossStatusWidget(AActor* BossMonster, bool bIsAreaIn)

@@ -7,6 +7,7 @@
 class UCanvasPanel;
 class UTextBlock;
 class UImage;
+class UWidgetAnimation;
 
 UCLASS()
 class PROJECTSOUL_API UPSMonsterHitWidget : public UUserWidget
@@ -16,10 +17,11 @@ class PROJECTSOUL_API UPSMonsterHitWidget : public UUserWidget
 public:
 	void ShowHitWidget(AActor* Monster, float Damage);
 
+	// 풀에서 재사용 가능 여부
+	bool IsInUse() const { return bInUse; }
+
 protected:
 	virtual void NativeOnInitialized() override;
-
-	virtual void NativeConstruct() override;
 
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	
@@ -38,9 +40,12 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DamageText;
 
-	// 몬스터가 사라지면 자동으로 무효가 되도록 약한 참조
+	UPROPERTY(Transient, meta = (BindWidgetAnimOptional))
+	TObjectPtr<UWidgetAnimation> Anim_Hit;
+
+	// 몬스터가 사라지면 자동으로 제거되도록 약한 참조
 	TWeakObjectPtr<AActor> TargetMonster;
 
 	FTimerHandle HitEndTimer;
-	bool bIsAddToViewport;
+	bool bInUse;
 };
